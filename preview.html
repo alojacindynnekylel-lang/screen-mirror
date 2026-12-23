@@ -1,0 +1,824 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Screen Mirror Pro V2</title>
+
+<!-- QR code libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #070b18;
+  --panel: #101a30;
+  --panel2: #152541;
+  --blue: #00b7ff;
+  --purple: #8b5cf6;
+  --text: #f3f7ff;
+  --muted: #91a5c5;
+  --border: #263957;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at top, #142c50 0%, transparent 50%),
+    var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 5%;
+  border-bottom: 1px solid var(--border);
+  background: rgba(7,11,24,.85);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  backdrop-filter: blur(15px);
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--blue);
+  text-shadow: 0 0 15px var(--blue);
+}
+
+.version {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 25px 18px;
+}
+
+.hero {
+  text-align: center;
+  padding: 35px 10px;
+}
+
+.hero h1 {
+  font-size: clamp(30px, 6vw, 48px);
+  margin: 0;
+  background: linear-gradient(90deg, #00c6ff, #a78bfa);
+  color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 18px;
+}
+
+.card {
+  background: linear-gradient(145deg, #14233d, #0d172b);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  padding: 20px;
+  box-shadow: 0 8px 30px #0005;
+  min-width: 0;
+}
+
+.card h2 {
+  font-size: 19px;
+  margin-top: 0;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+select, textarea, input {
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0;
+  background: #071225;
+  border: 1px solid #334967;
+  color: white;
+  border-radius: 9px;
+  outline: none;
+}
+
+textarea {
+  min-height: 90px;
+  resize: vertical;
+  font-family: monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+button {
+  padding: 13px 17px;
+  background: linear-gradient(100deg, #087df4, #6845d9);
+  color: white;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: bold;
+  margin: 5px 3px;
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.2);
+  box-shadow: 0 0 17px #008cff66;
+}
+
+button.secondary {
+  background: #263957;
+}
+
+button.danger {
+  background: #c83d55;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.status {
+  padding: 13px;
+  background: #071225;
+  border: 1px solid #263957;
+  border-radius: 10px;
+  color: #58c8ff;
+  margin-top: 12px;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #f0ae37;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.dot.online {
+  background: #20e99a;
+  box-shadow: 0 0 12px #20e99a;
+}
+
+.qr-area {
+  background: white;
+  padding: 13px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 12px;
+  margin: 15px auto;
+  min-height: 30px;
+  overflow: hidden;
+}
+
+.qr-area img, .qr-area canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.center {
+  text-align: center;
+}
+
+video {
+  width: 100%;
+  background: #02050c;
+  border-radius: 12px;
+  max-height: 65vh;
+  object-fit: contain;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.device {
+  background: #071225;
+  padding: 13px;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pill {
+  color: #36e8a1;
+  font-size: 12px;
+}
+
+.scanbox {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  background: black;
+  border-radius: 12px;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  padding: 25px;
+  font-size: 12px;
+}
+
+@media(max-width:700px) {
+  header {
+    padding: 15px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full {
+    grid-column: auto;
+  }
+
+  .container {
+    padding: 12px;
+  }
+
+  .hero {
+    padding: 25px 5px;
+  }
+
+  button {
+    width: 100%;
+    margin: 5px 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">⚡ SCREEN MIRROR PRO</div>
+  <div class="version">VERSION 2.0</div>
+</header>
+
+<div class="container">
+
+  <section class="hero">
+    <h1>Mirror Without Limits</h1>
+    <p>Wireless screen sharing • QR pairing • WebRTC</p>
+  </section>
+
+  <div class="grid">
+
+    <section class="card">
+      <h2>📱 Device Setup</h2>
+
+      <label>Your device role</label>
+      <select id="role">
+        <option value="sender">Sender — Share screen</option>
+        <option value="receiver">Receiver — View screen</option>
+      </select>
+
+      <div class="status" id="status">
+        <span class="dot" id="dot"></span>
+        Waiting for connection
+      </div>
+
+      <div class="device">
+        <span>Current device</span>
+        <span class="pill" id="deviceType">Detecting...</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🌐 Connection</h2>
+      <div class="device">
+        <span>Connection type</span>
+        <span class="pill">Wi-Fi / WebRTC</span>
+      </div>
+
+      <div class="device">
+        <span>Security</span>
+        <span class="pill">Encrypted WebRTC</span>
+      </div>
+
+      <p class="muted">
+        Both devices should use the same Wi-Fi network.
+        Some networks may need a TURN relay server.
+      </p>
+
+      <button class="danger" id="disconnect">Disconnect</button>
+    </section>
+
+    <!-- SENDER -->
+    <section class="card" id="senderPanel">
+      <h2>📡 Share Your Screen</h2>
+
+      <p class="muted">
+        Choose your screen or window when your browser asks for permission.
+      </p>
+
+      <button id="startShare">Start Screen Sharing</button>
+      <button id="createOffer" disabled>Generate Pairing QR</button>
+
+      <div class="center">
+        <h3>Sender QR Code</h3>
+        <div class="qr-area" id="offerQR">
+          QR code will appear here
+        </div>
+        <p class="muted">Scan this QR using your receiving device.</p>
+      </div>
+
+      <h3>Manual fallback</h3>
+      <textarea id="offerText" placeholder="Connection offer appears here"></textarea>
+      <button id="copyOffer" class="secondary">Copy Offer</button>
+
+      <hr style="border-color:#263957;margin:22px 0">
+
+      <h3>Scan Receiver Answer</h3>
+      <button id="scanAnswer">Open Camera Scanner</button>
+      <video id="scanVideo" class="scanbox hidden" autoplay playsinline muted></video>
+      <button id="stopScan" class="secondary hidden">Stop Scanner</button>
+
+      <textarea id="answerText" placeholder="Or paste the receiver answer here"></textarea>
+      <button id="applyAnswer">Connect to Receiver</button>
+    </section>
+
+    <!-- RECEIVER -->
+    <section class="card hidden" id="receiverPanel">
+      <h2>💻 Receive Screen</h2>
+
+      <p class="muted">
+        Scan the sender QR code or paste its connection code.
+      </p>
+
+      <button id="scanOffer">Scan Sender QR</button>
+
+      <video id="receiverScanVideo" class="scanbox hidden"
+        autoplay playsinline muted></video>
+
+      <button id="stopReceiverScan" class="secondary hidden">
+        Stop Scanner
+      </button>
+
+      <textarea id="receiveOffer" placeholder="Paste sender offer here"></textarea>
+
+      <button id="makeAnswer">Create Receiver QR</button>
+
+      <div class="center">
+        <h3>Receiver Answer QR</h3>
+        <div class="qr-area" id="answerQR">
+          Answer QR appears here
+        </div>
+        <p class="muted">
+          Scan this QR using the sender device.
+        </p>
+      </div>
+
+      <textarea id="receiveAnswer" placeholder="Answer data appears here"></textarea>
+    </section>
+
+    <!-- VIDEO -->
+    <section class="card full">
+      <h2>🖥️ Live Screen Viewer</h2>
+      <video id="remoteVideo" autoplay playsinline controls></video>
+      <button id="fullscreen">⛶ Full Screen</button>
+    </section>
+
+    <section class="card full">
+      <h2>📺 Your Local Preview</h2>
+      <video id="localVideo" autoplay muted playsinline></video>
+    </section>
+
+    <section class="card full">
+      <h2>🔧 How to Connect</h2>
+      <div class="muted">
+        <b>1.</b> Open this website on your phone and computer.<br>
+        <b>2.</b> Connect both devices to Wi-Fi.<br>
+        <b>3.</b> Select Sender on your phone.<br>
+        <b>4.</b> Select Receiver on your computer.<br>
+        <b>5.</b> Start screen sharing on your phone.<br>
+        <b>6.</b> Generate the Sender QR code.<br>
+        <b>7.</b> Scan the Sender QR on the computer.<br>
+        <b>8.</b> Generate the Receiver Answer QR.<br>
+        <b>9.</b> Scan the Answer QR on your phone.<br>
+        <b>10.</b> Press Connect to Receiver.
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<footer>
+  SCREEN MIRROR PRO V2 • FUTURISTIC WIRELESS DISPLAY
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let pc = null;
+let localStream = null;
+let scanStream = null;
+let scanTimer = null;
+let currentScanVideo = null;
+
+const rtcConfig = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" }
+  ]
+};
+
+function setStatus(message, online = false) {
+  $("status").textContent = message;
+  const dot = document.createElement("span");
+  dot.className = "dot" + (online ? " online" : "");
+  $("status").prepend(dot);
+}
+
+function detectDevice() {
+  const ua = navigator.userAgent;
+
+  if (/Android/i.test(ua)) return "Android";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "iPhone / iPad";
+  if (/Windows/i.test(ua)) return "Windows PC";
+  if (/Mac/i.test(ua)) return "Mac";
+  return "Computer / Browser";
+}
+
+$("deviceType").textContent = detectDevice();
+
+function updateRole() {
+  const sender = $("role").value === "sender";
+
+  $("senderPanel").classList.toggle("hidden", !sender);
+  $("receiverPanel").classList.toggle("hidden", sender);
+
+  setStatus(sender ? "Ready to share" : "Ready to receive");
+}
+
+$("role").addEventListener("change", updateRole);
+
+function createPeer() {
+  if (pc) pc.close();
+
+  pc = new RTCPeerConnection(rtcConfig);
+
+  pc.onconnectionstatechange = () => {
+    const state = pc.connectionState;
+    setStatus("Connection: " + state, state === "connected");
+  };
+
+  pc.ontrack = event => {
+    $("remoteVideo").srcObject = event.streams[0];
+    $("remoteVideo").play().catch(() => {});
+  };
+
+  pc.oniceconnectionstatechange = () => {
+    if (pc.iceConnectionState === "failed") {
+      setStatus("Connection failed. Try another network or TURN.");
+    }
+  };
+
+  return pc;
+}
+
+function waitForICE(connection) {
+  return new Promise(resolve => {
+    if (connection.iceGatheringState === "complete") {
+      resolve();
+      return;
+    }
+
+    const timeout = setTimeout(resolve, 30000);
+
+    connection.addEventListener("icegatheringstatechange", () => {
+      if (connection.iceGatheringState === "complete") {
+        clearTimeout(timeout);
+        resolve();
+      }
+    });
+  });
+}
+
+// Compress SDP before putting it in a QR code.
+function encodeSignal(data) {
+  return "SM2:" + LZString.compressToEncodedURIComponent(
+    JSON.stringify(data)
+  );
+}
+
+function decodeSignal(value) {
+  value = value.trim();
+
+  if (value.startsWith("SM2:")) {
+    const decoded = LZString.decompressFromEncodedURIComponent(
+      value.slice(4)
+    );
+
+    if (!decoded) throw new Error("Invalid QR data");
+    return JSON.parse(decoded);
+  }
+
+  // Also accept uncompressed manual JSON.
+  return JSON.parse(value);
+}
+
+function makeQR(target, value) {
+  target.innerHTML = "";
+
+  new QRCode(target, {
+    text: value,
+    width: 230,
+    height: 230,
+    correctLevel: QRCode.CorrectLevel.L
+  });
+}
+
+async function copyText(id) {
+  const value = $(id).value;
+
+  try {
+    await navigator.clipboard.writeText(value);
+    setStatus("Copied successfully", true);
+  } catch {
+    $(id).select();
+    document.execCommand("copy");
+    setStatus("Copy attempted. Check the text field.");
+  }
+}
+
+// START SCREEN SHARE
+$("startShare").onclick = async () => {
+  try {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      throw new Error("Screen capture is not supported in this browser.");
+    }
+
+    localStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: false
+    });
+
+    $("localVideo").srcObject = localStream;
+    $("createOffer").disabled = false;
+
+    localStream.getVideoTracks()[0].addEventListener("ended", () => {
+      setStatus("Screen sharing stopped");
+      $("createOffer").disabled = true;
+    });
+
+    setStatus("Screen sharing active", true);
+
+  } catch (error) {
+    setStatus(error.message);
+  }
+};
+
+// GENERATE SENDER OFFER
+$("createOffer").onclick = async () => {
+  try {
+    if (!localStream) throw new Error("Start screen sharing first.");
+
+    createPeer();
+
+    localStream.getTracks().forEach(track => {
+      pc.addTrack(track, localStream);
+    });
+
+    const offer = await pc.createOffer();
+
+    await pc.setLocalDescription(offer);
+
+    setStatus("Preparing pairing QR...");
+
+    await waitForICE(pc);
+
+    const code = encodeSignal(pc.localDescription);
+
+    $("offerText").value = code;
+    makeQR($("offerQR"), code);
+
+    setStatus("Sender QR ready. Scan it on the receiver.", true);
+
+  } catch (error) {
+    setStatus(error.message);
+  }
+};
+
+// RECEIVER CREATES ANSWER
+$("makeAnswer").onclick = async () => {
+  try {
+    const offer = decodeSignal($("receiveOffer").value);
+
+    if (offer.type !== "offer") {
+      throw new Error("This is not a sender offer.");
+    }
+
+    createPeer();
+
+    await pc.setRemoteDescription(offer);
+
+    const answer = await pc.createAnswer();
+
+    await pc.setLocalDescription(answer);
+
+    setStatus("Preparing receiver QR...");
+
+    await waitForICE(pc);
+
+    const code = encodeSignal(pc.localDescription);
+
+    $("receiveAnswer").value = code;
+    makeQR($("answerQR"), code);
+
+    setStatus("Receiver QR ready. Scan it on the sender.", true);
+
+  } catch (error) {
+    setStatus("Offer error: " + error.message);
+  }
+};
+
+// SENDER APPLIES ANSWER
+$("applyAnswer").onclick = async () => {
+  try {
+    if (!pc) throw new Error("Generate sender QR first.");
+
+    const answer = decodeSignal($("answerText").value);
+
+    if (answer.type !== "answer") {
+      throw new Error("This is not a receiver answer.");
+    }
+
+    await pc.setRemoteDescription(answer);
+
+    setStatus("Answer accepted. Connecting...", true);
+
+  } catch (error) {
+    setStatus("Answer error: " + error.message);
+  }
+};
+
+// QR CAMERA SCANNER
+async function startScanner(videoId, inputId) {
+  try {
+    if (!("BarcodeDetector" in window)) {
+      throw new Error(
+        "Automatic QR scanning is unavailable in this browser. Paste the QR code data instead."
+      );
+    }
+
+    const detector = new BarcodeDetector({
+      formats: ["qr_code"]
+    });
+
+    stopScanner();
+
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false
+    });
+
+    currentScanVideo = $(videoId);
+    currentScanVideo.srcObject = scanStream;
+    currentScanVideo.classList.remove("hidden");
+
+    const stopId = videoId === "scanVideo"
+      ? "stopScan" : "stopReceiverScan";
+
+    $(stopId).classList.remove("hidden");
+
+    await currentScanVideo.play();
+
+    scanTimer = setInterval(async () => {
+      if (!currentScanVideo || currentScanVideo.readyState < 2) return;
+
+      try {
+        const results = await detector.detect(currentScanVideo);
+
+        if (results.length) {
+          $(inputId).value = results[0].rawValue;
+          stopScanner();
+          setStatus("QR scanned successfully", true);
+
+          if (inputId === "receiveOffer") {
+            setStatus("Sender QR scanned. Create the answer.");
+          } else {
+            setStatus("Answer QR scanned. Press Connect to Receiver.");
+          }
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    }, 500);
+
+  } catch (error) {
+    stopScanner();
+    setStatus(error.message);
+  }
+}
+
+function stopScanner() {
+  if (scanTimer) clearInterval(scanTimer);
+  scanTimer = null;
+
+  if (scanStream) {
+    scanStream.getTracks().forEach(track => track.stop());
+  }
+
+  scanStream = null;
+
+  if (currentScanVideo) {
+    currentScanVideo.srcObject = null;
+    currentScanVideo.classList.add("hidden");
+  }
+
+  $("stopScan").classList.add("hidden");
+  $("stopReceiverScan").classList.add("hidden");
+
+  currentScanVideo = null;
+}
+
+$("scanAnswer").onclick = () => {
+  startScanner("scanVideo", "answerText");
+};
+
+$("scanOffer").onclick = () => {
+  startScanner("receiverScanVideo", "receiveOffer");
+};
+
+$("stopScan").onclick = stopScanner;
+$("stopReceiverScan").onclick = stopScanner;
+
+$("copyOffer").onclick = () => copyText("offerText");
+
+// FULL SCREEN
+$("fullscreen").onclick = async () => {
+  const video = $("remoteVideo");
+
+  try {
+    if (video.requestFullscreen) {
+      await video.requestFullscreen();
+    } else if (video.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen();
+    }
+  } catch {
+    setStatus("Full screen unavailable");
+  }
+};
+
+// DISCONNECT
+$("disconnect").onclick = () => {
+  stopScanner();
+
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+  }
+
+  if (pc) pc.close();
+
+  localStream = null;
+  pc = null;
+
+  $("localVideo").srcObject = null;
+  $("remoteVideo").srcObject = null;
+  $("offerText").value = "";
+  $("answerText").value = "";
+  $("receiveOffer").value = "";
+  $("receiveAnswer").value = "";
+  $("offerQR").innerHTML = "QR code will appear here";
+  $("answerQR").innerHTML = "Answer QR appears here";
+  $("createOffer").disabled = true;
+
+  setStatus("Disconnected");
+};
+
+updateRole();
+</script>
+
+</body>
+</html>
